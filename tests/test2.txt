@@ -1,0 +1,20 @@
+// Test 2: if/else
+program test2 {
+    int x;
+    int y;
+    bool b;
+
+    x = 10;
+    y = 20;
+    b = x < y;
+
+    if (b) {
+        x = x + 1;
+    } else {
+        y = y - 1;
+    }
+
+    if (x == y) {
+        x = 0;
+    }
+}

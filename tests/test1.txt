@@ -1,0 +1,13 @@
+// Test 1: variables basiques i assignacions
+program test1 {
+    int x;
+    int y;
+    real z;
+    bool b;
+
+    x = 5;
+    y = x + 3;
+    z = 3.14;
+    b = true;
+    x = y * 2 - 1;
+}

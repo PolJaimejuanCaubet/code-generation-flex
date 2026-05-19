@@ -1,0 +1,13 @@
+// Test 4: repeat/until
+program test4 {
+    int n;
+    int fact;
+
+    n = 5;
+    fact = 1;
+
+    repeat {
+        fact = fact * n;
+        n = n - 1;
+    } until (n == 0);
+}

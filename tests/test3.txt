@@ -1,0 +1,18 @@
+// Test 3: while i for
+program test3 {
+    int i;
+    int j;
+    int suma;
+
+    suma = 0;
+    i = 0;
+    while (i < 10) {
+        suma = suma + i;
+        i = i + 1;
+    }
+
+    // for loop: sumar de 1 a 5
+    for (j = 1; j <= 5; j = j + 1) {
+        suma = suma + j;
+    }
+}

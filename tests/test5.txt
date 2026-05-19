@@ -1,0 +1,25 @@
+// Test 5: arrays 1D i 2D
+program test5 {
+    int [10] v;
+    int [3][4] m;
+    int i;
+    int j;
+
+    // omplir array 1D
+    i = 0;
+    while (i < 10) {
+        v[i] = i * 2;
+        i = i + 1;
+    }
+
+    // omplir array 2D
+    i = 0;
+    while (i < 3) {
+        j = 0;
+        while (j < 4) {
+            m[i][j] = i + j;
+            j = j + 1;
+        }
+        i = i + 1;
+    }
+}

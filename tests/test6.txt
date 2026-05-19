@@ -1,0 +1,24 @@
+// Test 6: ambits niats (scopes)
+program test6 {
+    int x;
+    int y;
+
+    x = 1;
+    y = 2;
+
+    // ambit interior: x local tapa la x exterior
+    {
+        int x;
+        int z;
+        x = 100;   // x local
+        z = x + y; // x local + y exterior
+    }
+    // aqui x torna a ser 1
+
+    if (x < y) {
+        int tmp;
+        tmp = x;
+        x = y;
+        y = tmp;
+    }
+}
