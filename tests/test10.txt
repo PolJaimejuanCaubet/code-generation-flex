@@ -1,0 +1,76 @@
+// Test 10: funcions, accions, recursio i casament de parametres
+
+// Funcio: maxim de dos enters
+function int max(int a, int b) {
+    if (a > b) {
+        return a;
+    }
+    return b;
+}
+
+// Funcio recursiva: factorial
+function int factorial(int n) {
+    int res;
+    res = 1;
+    if (n > 1) {
+        res = n * factorial(n - 1);
+    }
+    return res;
+}
+
+// Funcio: suma d'un array (manual, no recursiva)
+function int suma_fins(int limit) {
+    int acc;
+    int i;
+    acc = 0;
+    for (i = 1; i <= limit; i = i + 1) {
+        acc = acc + i;
+    }
+    return acc;
+}
+
+// Accio: intercanviar dos valors via variables globals (efecte en copies locals)
+action print_swap(int x, int y) {
+    int tmp;
+    tmp = x;
+    x = y;
+    y = tmp;
+}
+
+// Accio amb logica de control
+action check_range(int val, int lo, int hi) {
+    bool ok;
+    ok = val >= lo && val <= hi;
+    if (ok) {
+        val = 1;
+    } else {
+        val = 0;
+    }
+}
+
+program test10 {
+    int a;
+    int b;
+    int m;
+    int f;
+    int s;
+
+    a = 7;
+    b = 3;
+
+    // crida a funcio
+    m = max(a, b);
+
+    // crida a funcio recursiva
+    f = factorial(5);
+
+    // crida a funcio amb bucle intern
+    s = suma_fins(10);
+
+    // crida a accio
+    print_swap(a, b);
+    check_range(m, 1, 10);
+
+    // funcions en expressions compostes
+    b = max(factorial(3), suma_fins(4));
+}

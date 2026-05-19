@@ -1,0 +1,22 @@
+// Test 8: switch/case/default
+program test8 {
+    int x;
+    int result;
+
+    x = 2;
+    switch (x) {
+        case 1: result = 10; break;
+        case 2: result = 20; break;
+        case 3: result = 30; break;
+        default: result = 0;
+    }
+
+    // switch anidat
+    switch (result) {
+        case 20:
+            x = x + 100;
+            break;
+        default:
+            x = 0;
+    }
+}

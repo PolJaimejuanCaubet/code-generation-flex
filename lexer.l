@@ -43,8 +43,20 @@ CHAR_LIT    \'([^\'\\]|\\.)\'
 "until"         { return UNTIL; }
 "for"           { return FOR; }
 "program"       { return PROGRAM; }
+"switch"        { return SWITCH; }
+"case"          { return CASE; }
+"default"       { return DEFAULT; }
+"break"         { return BREAK; }
+"function"      { return FUNCTION; }
+"action"        { return ACTION; }
+"return"        { return RETURN; }
+"record"        { return RECORD; }
 
-{ID}            { yylval.sval = strdup(yytext); return ID; }
+{ID}            {
+                    yylval.sval = strdup(yytext);
+                    if (record_lookup(yytext)) return RECORD_TYPE_ID;
+                    return ID;
+                }
 {INT_LIT}       { yylval.ival = atoi(yytext); return INT_LIT; }
 {REAL_LIT}      { yylval.rval = atof(yytext); return REAL_LIT; }
 {CHAR_LIT}      { yylval.cval = yytext[1]; return CHAR_LIT; }
@@ -71,7 +83,9 @@ CHAR_LIT    \'([^\'\\]|\\.)\'
 "]"             { return ']'; }
 ";"             { return ';'; }
 ","             { return ','; }
+":"             { return ':'; }
+"."             { return '.'; }
 
-.               { fprintf(stderr, "Error lexic: caracter inesperat '%s' a la linia %d\n", yytext, line_num); }
+.               { fprintf(stderr, "Error lexic: caracter inesperat '%s' linia %d\n", yytext, line_num); }
 
 %%

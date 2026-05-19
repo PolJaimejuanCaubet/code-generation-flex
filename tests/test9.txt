@@ -1,0 +1,42 @@
+// Test 9: registres (tuples/records)
+record Point {
+    int x;
+    int y;
+}
+
+record Color {
+    int r;
+    int g;
+    int b;
+}
+
+program test9 {
+    Point p;
+    Point q;
+    Color c;
+    int dist2;
+    int dx;
+    int dy;
+
+    // inicialitzar punt p
+    p.x = 3;
+    p.y = 4;
+
+    // inicialitzar punt q
+    q.x = 0;
+    q.y = 0;
+
+    // distancia al quadrat entre p i q
+    dx = p.x - q.x;
+    dy = p.y - q.y;
+    dist2 = dx * dx + dy * dy;
+
+    // color
+    c.r = 255;
+    c.g = 128;
+    c.b = 0;
+
+    // copiar camp
+    q.x = p.x;
+    q.y = p.y;
+}

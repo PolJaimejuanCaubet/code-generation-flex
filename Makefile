@@ -36,5 +36,17 @@ test: $(TARGET)
 	@echo ""
 	@echo "=== Test 6: ambits niats ==="
 	./$(TARGET) < tests/test6.txt
+	@echo ""
+	@echo "=== Test 7: arrays N-dimensionals (opcional 1) ==="
+	./$(TARGET) < tests/test7.txt
+	@echo ""
+	@echo "=== Test 8: switch/case/default (opcional 3) ==="
+	./$(TARGET) < tests/test8.txt
+	@echo ""
+	@echo "=== Test 9: registres/tuples (opcional 2) ==="
+	./$(TARGET) < tests/test9.txt
+	@echo ""
+	@echo "=== Test 10: funcions, accions i recursio (opcional 4) ==="
+	./$(TARGET) < tests/test10.txt
 
 .PHONY: all clean test

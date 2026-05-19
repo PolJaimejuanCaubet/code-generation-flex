@@ -1,257 +1,114 @@
-# Pràctica IV — Anàlisi semàntica i generació de codi intermedi
+# Pràctica IV — Generació de codi intermedi
 
 **Assignatura:** Processadors de Llenguatges — Curs 2025/26  
 **Eines:** flex + bison (C)
 
 ---
 
-## Compilació i ús
+## Ús
 
 ```bash
-make          # genera l'executable 'compiler'
-make test     # executa tots els jocs de proves
-make clean    # elimina fitxers generats
-```
-
-Entrada per stdin, codi intermedi per stdout, errors per stderr:
-
-```bash
-./compiler < programa.txt
-./compiler < programa.txt > sortida.3ac
+make                        # compila
+make test                   # executa tots els jocs de proves
+./compiler < programa.txt   # compila un fitxer
 ```
 
 ---
 
-## Descripció del llenguatge implementat
+## Llenguatge implementat
 
-### Estructura general
+### Estructura
 
-Un programa té la forma:
-
-```
-program NOM {
-    declaracions
-    sentències
-}
-```
-
-Els blocs `{ }` creen nous àmbits. Les declaracions han d'anar **abans** de les sentències dins de cada bloc (estil Pascal).
-
-### Tipus bàsics
-
-| Tipus   | Exemples de literals       |
-|---------|---------------------------|
-| `int`   | `0`, `42`, `-7`           |
-| `real`  | `3.14`, `0.5`             |
-| `char`  | `'a'`, `'\n'`             |
-| `bool`  | `true`, `false`           |
-
-### Tipus estructurats — Arrays (característica opcional 1)
-
-Arrays de **N dimensions** (fins a 8), declarats com:
+Les definicions de registres, funcions i accions van **abans** de `program`. Dins de cada bloc `{ }` les declaracions precedeixen les sentències.
 
 ```
-int [10] v;           // 1D
-int [3][4] m;         // 2D
-int [2][3][4] cub;    // 3D
-int [2][2][2][2] h;   // 4D
+[record Nom { ... }]*
+[function|action ...]*
+program Nom { declaracions  sentències }
 ```
 
-Accés amb el mateix nombre de parèntesis que dimensions:
+### Tipus
+
+`int`, `real`, `char`, `bool` — amb coerció automàtica `int → real`.  
+Arrays fins a 8 dimensions: `int [3][4][5] a;`  
+Registres: `Point p;` (el tipus ha estat declarat prèviament amb `record`).
+
+### Sentències
+
+| Construcció | Sintaxi |
+|-------------|---------|
+| Assignació | `x = expr;` · `a[i][j] = expr;` · `p.camp = expr;` |
+| Alternativa | `if (c) { } else { }` |
+| Iteració | `while (c) { }` · `repeat { } until (c);` · `for (i=0; i<n; i=i+1) { }` |
+| Switch | `switch (e) { case 1: ... break; default: ... }` |
+| Retorn | `return expr;` · `return;` |
+| Crida | `accio(args);` · `x = funcio(args);` |
+
+### Funcions i accions
 
 ```
-v[i] = 5;
-m[i][j] = m[i][j] + 1;
-cub[i][j][k] = 0;
+function int max(int a, int b) { if (a > b) { return a; } return b; }
+action swap(int x, int y)      { int tmp; tmp=x; x=y; y=tmp; }
 ```
 
-### Expressions
+Suport per recursió. Verificació del nombre i tipus dels arguments en cada crida.
 
-Operadors aritmètics: `+`, `-`, `*`, `/`, `-` (unari)  
-Operadors relacionals: `==`, `!=`, `<`, `>`, `<=`, `>=`  
-Operadors lògics: `&&`, `||`, `!`  
-Conversió automàtica `int → real` en assignacions i operacions mixtes.
+---
 
-### Estructures algorísmiques
+## Taula de símbols
 
-**Assignació:**
-```
-x = expr;
-```
+| Capa | Estructura | Funció |
+|------|-----------|--------|
+| Variables | Pila d'àmbits (llista enllaçada per àmbit) | Visibilitat i *shadowing* |
+| Registres | Llista global de `RecordType` | Camps i offsets |
+| Funcions | Llista global de `FuncDef` | Paràmetres i tipus de retorn |
 
-**Composició alternativa:**
-```
-if (cond) { ... }
-if (cond) { ... } else { ... }
-```
+El lexer consulta la taula de registres i retorna `RECORD_TYPE_ID` per als noms de tipus coneguts, eliminant l'ambigüitat LALR(1) entre declaració de registre i sentència.
 
-**Iteració while:**
-```
-while (cond) { ... }
-```
+---
 
-**Iteració repeat/until:**
-```
-repeat { ... } until (cond);
-```
-
-**Iteració for:**
-```
-for (i = init; cond; i = step) { ... }
-```
-
-### Àmbits i visibilitat
-
-- Cada bloc `{ }` obre un nou àmbit.
-- Les variables d'un àmbit interior poden tapar (*shadow*) variables homònimes d'àmbits exteriors.
-- Una variable és visible des del bloc on es declara fins al final del seu bloc, incloent-hi blocs interiors.
-
-### Comentaris
+## Codi intermedi (3 adreces)
 
 ```
-// comentari d'una línia
-/* comentari
-   multilínia */
+tN = literal / tM op tK / tM relop tK / ...   # expressions
+x  = tN                                         # assignació
+tN = p.camp  /  p.camp = tN                    # registres
+tN = a[idx]  /  a[idx] = tN                    # arrays (offset Horner)
+ifFalse tN goto L  /  goto L  /  L:            # control de flux
+param tN  /  tN = call F, N  /  call F, N      # crida de funcions
+return tN  /  return                            # retorn
+begin_func/end_func  /  begin_action/end_action # delimitadors
+```
+
+**Offset d'arrays (Horner):** per `a[i][j][k]` amb dims `[D0][D1][D2]`:
+```
+t = i * D1 + j;   t = t * D2 + k;   result = a[t]
 ```
 
 ---
 
-## Implementació de la taula de símbols
+## Característiques opcionals
 
-La taula de símbols s'implementa com una **pila d'àmbits** (*scope stack*):
-
-- Cada àmbit és una llista enllaçada de símbols (`Symbol`).
-- En obrir un bloc (`{`) s'empeny un nou àmbit (`scope_push`); en tancar-lo (`}`) s'elimina (`scope_pop`) alliberant tota la memòria dels símbols locals.
-- La cerca (`sym_lookup`) recorre la pila des de l'àmbit actual cap al global, retornant el primer símbol trobat → implementa la semàntica de *shadowing*.
-- La cerca local (`sym_lookup_local`) comprova únicament l'àmbit actual → detecta redeclaracions.
-
-Cada símbol emmagatzema:
-- `name` — identificador
-- `type` — `TypeInfo`: tipus base (`int/real/char/bool/array`) + nombre de dimensions + mida de cada dimensió
-- `scope_level` — nivell d'anidament (informatiu)
-
-**Comprovacions semàntiques realitzades:**
-- Variable no declarada en ús o assignació.
-- Redeclaració de variable en el mateix àmbit.
-- Tipus incompatibles en assignació (amb coerció automàtica `int → real`).
-- Ús de `&&`, `||`, `!` amb operands no `bool`.
-- Accés a array sobre variable no array.
-- Nombre d'índexs diferent del nombre de dimensions de l'array.
-
----
-
-## Codi intermedi generat (3 adreces)
-
-El format de sortida és **codi de 3 adreces** (3AC), amb temporals `tN` i etiquetes `LN`.
-
-### Assignació i expressions
-
-```
-tN = valor_literal
-tN = tM op tK          # op ∈ {+, -, *, /}
-tN = tM relop tK       # relop ∈ {==, !=, <, >, <=, >=}
-tN = tM logop tK       # logop ∈ {&&, ||}
-tN = ! tM
-tN = - tM
-tN = (real) tM         # coerció int → real
-x  = tN                # assignació a variable
-```
-
-### Arrays — accés N-dimensional (mètode de Horner)
-
-Per a `a[i0][i1]...[in-1]` amb dimensions `[d0][d1]...[dn-1]`, l'offset pla es calcula com:
-
-```
-offset = i0
-offset = offset * d1 + i1
-offset = offset * d2 + i2
-...
-```
-
-Exemple per `m[i][j]` amb `m[3][4]`:
-```
-tN   = i * 4
-tN+1 = tN + j
-tN+2 = m[tN+1]          # lectura
-m[tN+1] = tK            # escriptura
-```
-
-### Control de flux
-
-**if/else:**
-```
-    ifFalse cond goto Lfalse
-    <cos true>
-    goto Lend
-Lfalse:
-    <cos false>
-Lend:
-```
-
-**while:**
-```
-Lstart:
-    ifFalse cond goto Lend
-    <cos>
-    goto Lstart
-Lend:
-```
-
-**repeat/until:**
-```
-Lstart:
-    <cos>
-    ifFalse cond goto Lstart
-```
-
-**for** (`for (v=init; cond; v=step)`):
-```
-    v = init
-Lstart:
-    <avaluació de step>
-    ifFalse cond goto Lend
-    <cos>
-    v = <resultat step>
-    goto Lstart
-Lend:
-```
-
----
-
-## Característiques opcionals implementades
-
-### Opcional 1 — Arrays N-dimensionals
-
-S'ha generalitzat el tipus array per suportar **qualsevol nombre de dimensions** (fins a `MAX_DIMS = 8`).
-
-- `TypeInfo` emmagatzema `ndims` i `dims[MAX_DIMS]` en lloc de camps `dim1`/`dim2` fixos.
-- La gramàtica usa regles recursives `dim_list` (declaració) i `idx_list` (accés) que accepten qualsevol nombre de `[...]`.
-- El càlcul d'offset utilitza el **mètode de Horner**, que minimitza el nombre d'operacions i temporals generats.
-- Es comprova en temps de compilació que el nombre d'índexs coincideixi amb el nombre de dimensions declarades.
+| # | Opcional | +Punts |
+|---|----------|--------|
+| 1 | Arrays N-dimensionals (fins a 8 dims) | +0.5 |
+| 2 | Registres (tuples) | +0.5 |
+| 3 | `switch/case/default` (niable) | +0.5 |
+| 4 | Funcions i accions amb casament de paràmetres | +1.5 |
 
 ---
 
 ## Joc de proves
 
-| Fitxer          | Cobreix                                              |
-|-----------------|------------------------------------------------------|
-| `tests/test1.txt` | Variables bàsiques, assignació, expressions, coerció `int→real` |
-| `tests/test2.txt` | `if/else`, operadors relacionals                    |
-| `tests/test3.txt` | `while`, `for`                                      |
-| `tests/test4.txt` | `repeat/until`, factorial                           |
-| `tests/test5.txt` | Arrays 1D i 2D, doble bucle                         |
-| `tests/test6.txt` | Àmbits niats, *shadowing* de variables              |
-| `tests/test7.txt` | Arrays 3D i 4D (opcional 1)                         |
-
----
-
-## Fitxers del projecte
-
-| Fitxer        | Descripció                                      |
-|---------------|-------------------------------------------------|
-| `lexer.l`     | Especificació flex: tokens del llenguatge       |
-| `parser.y`    | Gramàtica bison + accions semàntiques + codi 3AC|
-| `symtab.h/c`  | Taula de símbols (pila d'àmbits)                |
-| `codegen.h/c` | Generadors de temporals, etiquetes i `emit()`   |
-| `Makefile`    | Compilació i execució de proves                 |
-| `tests/`      | Jocs de proves                                  |
+| Fitxer | Cobreix |
+|--------|---------|
+| `test1.txt` | Variables, assignació, coerció |
+| `test2.txt` | `if/else` |
+| `test3.txt` | `while`, `for` |
+| `test4.txt` | `repeat/until` |
+| `test5.txt` | Arrays 1D i 2D |
+| `test6.txt` | Àmbits niats, *shadowing* |
+| `test7.txt` | Arrays 3D i 4D *(op.1)* |
+| `test8.txt` | `switch` anidat *(op.3)* |
+| `test9.txt` | Registres `Point` i `Color` *(op.2)* |
+| `test10.txt` | Funcions, accions, recursió *(op.4)* |
