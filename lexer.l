@@ -19,9 +19,9 @@ CHAR_LIT    \'([^\'\\]|\\.)\'
 
 %%
 
-[ \t\r]+        { /* skip whitespace */ }
+[ \t\r]+        {  }
 \n              { line_num++; }
-"//"[^\n]*      { /* single-line comment */ }
+"//"[^\n]*      {  }
 "/*"            {
                     int c;
                     while ((c = input()) != EOF) {

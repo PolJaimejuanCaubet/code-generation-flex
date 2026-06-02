@@ -9,22 +9,17 @@ extern int yylex(void);
 extern int line_num;
 void yyerror(const char *s);
 
-/* ------------------------------------------------------------------ */
-/* Global compiler state                                               */
-/* ------------------------------------------------------------------ */
+
 
 static FuncDef    *current_func   = NULL;  /* function/action being compiled */
 static RecordType *current_record = NULL;  /* record type being defined */
 
-/* Switch stack (for nested switches) */
 #define MAX_SWITCH_DEPTH 8
 static char *sw_expr[MAX_SWITCH_DEPTH];
 static char *sw_end[MAX_SWITCH_DEPTH];
 static int   sw_depth = 0;
 
-/* ------------------------------------------------------------------ */
-/* Helpers                                                             */
-/* ------------------------------------------------------------------ */
+
 
 static TypeInfo make_type(VarType base) {
     TypeInfo t;
@@ -48,10 +43,7 @@ static int types_compatible(TypeInfo a, TypeInfo b) {
     return 0;
 }
 
-/*
- * Flat-offset for N-D array using Horner's method.
- * Frees all idx_places entries; returns new_temp() (caller must free).
- */
+
 static char *emit_nd_offset(const char **idx_places, int nidx,
                              const int *dims, int ndims)
 {
@@ -68,7 +60,6 @@ static char *emit_nd_offset(const char **idx_places, int nidx,
     return offset;
 }
 
-/* Emit int->real coercion if needed; returns (possibly new) place. */
 static char *maybe_coerce(const char *place, TypeInfo src, TypeInfo dst) {
     if (dst.base == TYPE_REAL && src.base == TYPE_INT) {
         char *t = new_temp();
@@ -78,7 +69,6 @@ static char *maybe_coerce(const char *place, TypeInfo src, TypeInfo dst) {
     return (char *)place;
 }
 
-/* Emit all params then the call; returns place for result (or NULL). */
 static char *emit_call(FuncDef *fd, const char **places, const TypeInfo *types,
                         int nargs, int as_expr)
 {
@@ -104,9 +94,7 @@ static char *emit_call(FuncDef *fd, const char **places, const TypeInfo *types,
 }
 %}
 
-/* ------------------------------------------------------------------ */
-/* Union                                                               */
-/* ------------------------------------------------------------------ */
+
 
 %union {
     int    ival;
@@ -127,9 +115,7 @@ static char *emit_call(FuncDef *fd, const char **places, const TypeInfo *types,
     } arglist;
 }
 
-/* ------------------------------------------------------------------ */
-/* Tokens                                                              */
-/* ------------------------------------------------------------------ */
+
 
 %token <sval>  ID RECORD_TYPE_ID
 %token <ival>  INT_LIT TRUE_LIT FALSE_LIT
@@ -149,9 +135,7 @@ static char *emit_call(FuncDef *fd, const char **places, const TypeInfo *types,
 %type <idxlist> idx_list
 %type <arglist> arg_list args
 
-/* ------------------------------------------------------------------ */
-/* Precedence                                                          */
-/* ------------------------------------------------------------------ */
+
 
 %left OR
 %left AND
@@ -165,9 +149,7 @@ static char *emit_call(FuncDef *fd, const char **places, const TypeInfo *types,
 
 %%
 
-/* ================================================================== */
-/* Top-level: optional definitions before program                     */
-/* ================================================================== */
+
 
 program
     : top_def_list PROGRAM ID
@@ -183,9 +165,7 @@ top_def_list
     | top_def_list action_def
     ;
 
-/* ================================================================== */
-/* Record definitions                                                 */
-/* ================================================================== */
+
 
 record_def
     : RECORD ID
@@ -211,15 +191,9 @@ field_list
         }
     ;
 
-/* ================================================================== */
-/* Function / action definitions                                      */
-/* ================================================================== */
 
-/*
- * func_def: FUNCTION type ID {mid: declare + push scope} '(' params ')' body
- * The mid-rule action fires after parsing the function name, so the
- * function is registered before its body (allowing recursion).
- */
+
+
 func_def
     : FUNCTION type ID
         {
@@ -283,9 +257,7 @@ params
         }
     ;
 
-/* ================================================================== */
-/* Blocks and declarations                                            */
-/* ================================================================== */
+
 
 block
     : '{' { scope_push(); } decl_list stmt_list '}'
@@ -346,9 +318,7 @@ type
     | BOOL  { $$ = make_type(TYPE_BOOL); }
     ;
 
-/* ================================================================== */
-/* Statements                                                         */
-/* ================================================================== */
+
 
 stmt_list
     : /* empty */
@@ -368,7 +338,6 @@ stmt
     | ';'
     ;
 
-/* -------- Assignment -------- */
 
 idx_list
     : '[' expr ']'
@@ -456,7 +425,6 @@ assignment_stmt
         }
     ;
 
-/* -------- Action / function call as statement -------- */
 
 arg_list
     : /* empty */ { $$.count = 0; }
@@ -503,7 +471,6 @@ call_stmt
         }
     ;
 
-/* -------- If / else -------- */
 
 if_stmt
     : IF '(' expr ')'
@@ -533,7 +500,6 @@ opt_else
     | ELSE stmt
     ;
 
-/* -------- While -------- */
 
 while_stmt
     : WHILE
@@ -558,7 +524,6 @@ while_stmt
         }
     ;
 
-/* -------- Repeat/Until -------- */
 
 repeat_stmt
     : REPEAT
@@ -575,7 +540,6 @@ repeat_stmt
         }
     ;
 
-/* -------- For -------- */
 
 for_stmt
     : FOR '(' ID '=' expr ';'
@@ -611,7 +575,6 @@ for_stmt
         }
     ;
 
-/* -------- Switch -------- */
 /*
    switch (expr) {
        case VAL: stmts break;
@@ -674,7 +637,6 @@ opt_default
     | DEFAULT ':' stmt_list
     ;
 
-/* -------- Return -------- */
 
 return_stmt
     : RETURN expr ';'
@@ -705,9 +667,7 @@ return_stmt
         }
     ;
 
-/* ================================================================== */
-/* Expressions                                                        */
-/* ================================================================== */
+
 
 expr
     : expr '+' expr

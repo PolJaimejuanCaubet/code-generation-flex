@@ -3,9 +3,7 @@
 #include <string.h>
 #include "symtab.h"
 
-/* ------------------------------------------------------------------ */
-/* Scope stack                                                          */
-/* ------------------------------------------------------------------ */
+
 
 Scope *current_scope = NULL;
 
@@ -94,9 +92,7 @@ const char *type_name(TypeInfo t) {
     }
 }
 
-/* ------------------------------------------------------------------ */
-/* Record type table                                                    */
-/* ------------------------------------------------------------------ */
+
 
 static RecordType *record_table = NULL;
 
@@ -139,9 +135,7 @@ RecordField *record_find_field(RecordType *rt, const char *fname) {
     return NULL;
 }
 
-/* ------------------------------------------------------------------ */
-/* Function / action table                                             */
-/* ------------------------------------------------------------------ */
+
 
 static FuncDef *func_table = NULL;
 

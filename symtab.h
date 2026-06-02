@@ -14,12 +14,10 @@ typedef struct {
     VarType base;
     int     ndims;
     int     dims[MAX_DIMS];
-    char    record_name[64];   /* populated when base == TYPE_RECORD */
+    char    record_name[64];   
 } TypeInfo;
 
-/* ------------------------------------------------------------------ */
-/* Variable symbol table (scope stack)                                 */
-/* ------------------------------------------------------------------ */
+
 
 typedef struct Symbol {
     char          *name;
@@ -43,14 +41,12 @@ Symbol *sym_lookup(const char *name);
 Symbol *sym_lookup_local(const char *name);
 const char *type_name(TypeInfo t);
 
-/* ------------------------------------------------------------------ */
-/* Record type table                                                    */
-/* ------------------------------------------------------------------ */
+
 
 typedef struct {
     char    *name;
     TypeInfo type;
-    int      offset;   /* word offset inside the record */
+    int      offset;   
 } RecordField;
 
 typedef struct RecordType {
@@ -65,9 +61,7 @@ RecordType  *record_lookup(const char *name);
 int          record_add_field(RecordType *rt, const char *fname, TypeInfo ftype);
 RecordField *record_find_field(RecordType *rt, const char *fname);
 
-/* ------------------------------------------------------------------ */
-/* Function / action table                                             */
-/* ------------------------------------------------------------------ */
+
 
 typedef struct {
     char    *name;
@@ -76,7 +70,7 @@ typedef struct {
 
 typedef struct FuncDef {
     char          *name;
-    TypeInfo       ret_type;    /* TYPE_VOID for actions */
+    TypeInfo       ret_type;    
     int            is_action;
     int            nparam;
     FuncParam      params[MAX_PARAMS];
